@@ -1,50 +1,66 @@
 import 'package:material_ui/material_ui.dart';
 
-import 'screens/calculator_screen.dart';
-import 'screens/dashboard_screen.dart';
-import 'screens/guide_screen.dart';
-import 'screens/history_screen.dart';
+import 'core/constants.dart';
+import 'providers/app_state.dart';
+import 'screens/appointments_screen.dart';
+import 'screens/home_screen.dart';
+import 'screens/profile_screen.dart';
+import 'screens/resources_screen.dart';
+import 'screens/routines_screen.dart';
 import 'theme/app_theme.dart';
+import 'widgets/responsive_shell.dart';
 
-class RainWaterApp extends StatefulWidget {
-  const RainWaterApp({super.key});
+class SpecialProApp extends StatefulWidget {
+  const SpecialProApp({super.key});
 
   @override
-  State<RainWaterApp> createState() => _RainWaterAppState();
+  State<SpecialProApp> createState() => _SpecialProAppState();
 }
 
-class _RainWaterAppState extends State<RainWaterApp> {
-  final ThemeMode _themeMode = ThemeMode.system;
-  int _selectedIndex = 0;
+class _SpecialProAppState extends State<SpecialProApp> {
+  final AppState _state = AppState();
+
+  @override
+  void dispose() {
+    _state.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
-    final destinations = <Widget>[
-      DashboardScreen(onCalculate: () => setState(() => _selectedIndex = 1)),
-      const CalculatorScreen(),
-      const HistoryScreen(),
-      const GuideScreen(),
-    ];
+    return ListenableBuilder(
+      listenable: _state,
+      builder: (context, _) {
+        final isDark = _state.themeMode == ThemeMode.dark ||
+            (_state.themeMode == ThemeMode.system &&
+                MediaQuery.platformBrightnessOf(context) == Brightness.dark);
 
-    return MaterialApp(
-      title: 'RainWater Calculator',
-      debugShowCheckedModeBanner: false,
-      theme: AppTheme.light,
-      darkTheme: AppTheme.dark,
-      themeMode: _themeMode,
-      home: Scaffold(
-        body: IndexedStack(index: _selectedIndex, children: destinations),
-        bottomNavigationBar: NavigationBar(
-          selectedIndex: _selectedIndex,
-          onDestinationSelected: (index) => setState(() => _selectedIndex = index),
-          destinations: const [
-            NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home), label: 'Home'),
-            NavigationDestination(icon: Icon(Icons.calculate_outlined), selectedIcon: Icon(Icons.calculate), label: 'Calculate'),
-            NavigationDestination(icon: Icon(Icons.history_outlined), selectedIcon: Icon(Icons.history), label: 'History'),
-            NavigationDestination(icon: Icon(Icons.menu_book_outlined), selectedIcon: Icon(Icons.menu_book), label: 'Guide'),
-          ],
-        ),
-      ),
+        final pages = <Widget>[
+          HomeScreen(state: _state),
+          RoutinesScreen(state: _state),
+          AppointmentsScreen(state: _state),
+          ResourcesScreen(state: _state),
+          ProfileScreen(state: _state),
+        ];
+
+        return MaterialApp(
+          title: AppConstants.appName,
+          debugShowCheckedModeBanner: false,
+          theme: AppTheme.light,
+          darkTheme: AppTheme.dark,
+          themeMode: _state.themeMode,
+          home: ResponsiveShell(
+            selectedIndex: _state.selectedIndex,
+            onDestinationSelected: _state.selectTab,
+            isDarkMode: isDark,
+            onToggleTheme: _state.toggleThemeMode,
+            body: IndexedStack(
+              index: _state.selectedIndex,
+              children: pages,
+            ),
+          ),
+        );
+      },
     );
   }
 }
