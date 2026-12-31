@@ -4,6 +4,8 @@ import '../models/therapy_centre.dart';
 import '../services/therapy_centres_repository.dart';
 import '../theme/app_tokens.dart';
 import '../widgets/responsive_page_body.dart';
+import 'appointment_booking_screen.dart';
+import 'listing_detail_screen.dart';
 
 /// Displays therapy centres from Firestore with admin management controls
 /// for authorized administrators.
@@ -142,6 +144,20 @@ class _TherapyCentresScreenState extends State<TherapyCentresScreen> {
                                     _showDetailsSheet(context, centre),
                                 child: const Text('View Details'),
                               ),
+                              const SizedBox(width: 8),
+                              FilledButton(
+                                onPressed: () {
+                                  Navigator.of(context).push(
+                                    MaterialPageRoute<void>(
+                                      builder: (_) =>
+                                          const AppointmentBookingScreen(
+                                            userId: 'demo-user',
+                                          ),
+                                    ),
+                                  );
+                                },
+                                child: const Text('Book'),
+                              ),
                               if (widget.isAdmin) ...[
                                 const Spacer(),
                                 IconButton(
@@ -197,38 +213,22 @@ class _TherapyCentresScreenState extends State<TherapyCentresScreen> {
   }
 
   void _showDetailsSheet(BuildContext context, TherapyCentre centre) {
-    showModalBottomSheet<void>(
-      context: context,
-      showDragHandle: true,
-      builder: (context) => Padding(
-        padding: const EdgeInsets.fromLTRB(
-          AppTokens.spaceLg,
-          0,
-          AppTokens.spaceLg,
-          AppTokens.spaceLg,
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              centre.name,
-              style: Theme.of(context).textTheme.headlineSmall
-                  ?.copyWith(fontWeight: FontWeight.w700),
-            ),
-            const SizedBox(height: 8),
-            Text('Therapies: ${centre.therapies.join(', ')}'),
-            const SizedBox(height: 6),
-            Text('Location: ${centre.location} (${centre.distanceKm} km away)'),
-            const SizedBox(height: 6),
-            Text('Hours: ${centre.hours}'),
-            const SizedBox(height: 6),
-            Text('Phone: ${centre.contactPhone}'),
-            const SizedBox(height: 6),
-            Text('Email: ${centre.contactEmail}'),
-            const SizedBox(height: 6),
-            Text('Rating: ${centre.rating.toStringAsFixed(1)} / 5.0'),
-          ],
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => ListingDetailScreen(
+          initialData: ListingDetailData(
+            name: centre.name,
+            category: 'Therapy Centres',
+            description:
+                'Rated ${centre.rating.toStringAsFixed(1)} / 5.0 • ${centre.distanceKm.toStringAsFixed(1)} km away. Offering ${centre.therapies.join(', ')}.',
+            address: centre.location,
+            services: centre.therapies,
+            phone: centre.contactPhone,
+            email: centre.contactEmail,
+            timings: centre.hours,
+          ),
+          collection: 'therapy_centres',
+          documentId: centre.id,
         ),
       ),
     );

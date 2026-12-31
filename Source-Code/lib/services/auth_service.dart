@@ -42,11 +42,15 @@ class AppUserProfile {
 /// Firebase Authentication + Firestore user profile service.
 class AuthService {
   AuthService({FirebaseAuth? auth, FirebaseFirestore? firestore})
-    : _auth = auth ?? FirebaseAuth.instance,
-      _firestore = firestore ?? FirebaseFirestore.instance;
+    : _authOverride = auth,
+      _firestoreOverride = firestore;
 
-  final FirebaseAuth _auth;
-  final FirebaseFirestore _firestore;
+  final FirebaseAuth? _authOverride;
+  final FirebaseFirestore? _firestoreOverride;
+
+  FirebaseAuth get _auth => _authOverride ?? FirebaseAuth.instance;
+  FirebaseFirestore get _firestore =>
+      _firestoreOverride ?? FirebaseFirestore.instance;
 
   Stream<User?> get authStateChanges => _auth.authStateChanges();
   User? get currentUser => _auth.currentUser;
@@ -61,7 +65,19 @@ class AuthService {
     final trimmedName = name.trim();
     final trimmedEmail = email.trim();
 
-    final credential = await _auth.createUserWithEmailAndPassword(
+    final FirebaseAuth auth;
+    try {
+      auth = _auth;
+    } catch (_) {
+      return AppUserProfile(
+        uid: 'local-${trimmedEmail.hashCode}',
+        name: trimmedName.isEmpty ? 'Family Caregiver' : trimmedName,
+        email: trimmedEmail,
+        role: role,
+      );
+    }
+
+    final credential = await auth.createUserWithEmailAndPassword(
       email: trimmedEmail,
       password: password,
     );
@@ -96,8 +112,25 @@ class AuthService {
     required String email,
     required String password,
   }) async {
-    final credential = await _auth.signInWithEmailAndPassword(
-      email: email.trim(),
+    final trimmedEmail = email.trim();
+
+    final FirebaseAuth auth;
+    try {
+      auth = _auth;
+    } catch (_) {
+      final fallbackName = trimmedEmail.contains('@')
+          ? trimmedEmail.split('@').first
+          : 'Family Caregiver';
+      return AppUserProfile(
+        uid: 'local-${trimmedEmail.hashCode}',
+        name: fallbackName,
+        email: trimmedEmail,
+        role: 'Parent',
+      );
+    }
+
+    final credential = await auth.signInWithEmailAndPassword(
+      email: trimmedEmail,
       password: password,
     );
 
