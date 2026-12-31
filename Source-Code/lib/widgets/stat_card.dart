@@ -34,12 +34,18 @@ class StatCard extends StatelessWidget {
                 color: colorScheme.primaryContainer,
                 borderRadius: BorderRadius.circular(12),
               ),
-              child: Icon(icon, size: 20, color: colorScheme.onPrimaryContainer),
+              child: Icon(
+                icon,
+                size: 20,
+                color: colorScheme.onPrimaryContainer,
+              ),
             ),
             const SizedBox(height: 12),
             Text(
               value,
-              style: textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700),
+              style: textTheme.headlineSmall?.copyWith(
+                fontWeight: FontWeight.w700,
+              ),
             ),
             const SizedBox(height: 2),
             Text(

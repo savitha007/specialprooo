@@ -5,11 +5,7 @@ import '../core/breakpoints.dart';
 /// Constrains page content width and applies responsive padding across
 /// mobile, tablet, and web viewports.
 class ResponsivePageBody extends StatelessWidget {
-  const ResponsivePageBody({
-    super.key,
-    required this.child,
-    this.padding,
-  });
+  const ResponsivePageBody({super.key, required this.child, this.padding});
 
   final Widget child;
   final EdgeInsetsGeometry? padding;
@@ -20,9 +16,12 @@ class ResponsivePageBody extends StatelessWidget {
     return Align(
       alignment: Alignment.topCenter,
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: Breakpoints.maxContentWidth),
+        constraints: const BoxConstraints(
+          maxWidth: Breakpoints.maxContentWidth,
+        ),
         child: Padding(
-          padding: padding ??
+          padding:
+              padding ??
               EdgeInsets.symmetric(horizontal: horizontalPadding, vertical: 20),
           child: child,
         ),

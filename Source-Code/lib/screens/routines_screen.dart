@@ -19,8 +19,10 @@ class _RoutinesScreenState extends State<RoutinesScreen> {
   @override
   Widget build(BuildContext context) {
     final routines = widget.state.routines
-        .where((item) =>
-            _selectedCategory == 'All' || item.category == _selectedCategory)
+        .where(
+          (item) =>
+              _selectedCategory == 'All' || item.category == _selectedCategory,
+        )
         .toList();
 
     return Scaffold(
@@ -130,8 +132,9 @@ class _RoutinesScreenState extends State<RoutinesScreen> {
                 const SizedBox(height: 12),
                 TextField(
                   controller: notesController,
-                  decoration:
-                      const InputDecoration(labelText: 'Notes (optional)'),
+                  decoration: const InputDecoration(
+                    labelText: 'Notes (optional)',
+                  ),
                   maxLines: 2,
                 ),
               ],

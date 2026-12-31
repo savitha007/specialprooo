@@ -72,9 +72,7 @@ class ResponsiveShell extends StatelessWidget {
                           children: [
                             Text(
                               AppConstants.appName,
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .titleMedium
+                              style: Theme.of(context).textTheme.titleMedium
                                   ?.copyWith(fontWeight: FontWeight.w700),
                             ),
                             Text(
@@ -97,7 +95,9 @@ class ResponsiveShell extends StatelessWidget {
                 child: Padding(
                   padding: const EdgeInsets.only(bottom: 16),
                   child: IconButton(
-                    tooltip: isDarkMode ? 'Switch to light mode' : 'Switch to dark mode',
+                    tooltip: isDarkMode
+                        ? 'Switch to light mode'
+                        : 'Switch to dark mode',
                     onPressed: onToggleTheme,
                     icon: Icon(isDarkMode ? Icons.light_mode : Icons.dark_mode),
                   ),

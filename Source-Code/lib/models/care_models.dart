@@ -1,4 +1,4 @@
-/// Core immutable domain models for SpecialPro.
+// Core immutable domain models for SpecialPro.
 
 class ChildProfile {
   const ChildProfile({

@@ -42,9 +42,9 @@ abstract final class AppRoutes {
       routeName: appointments,
     ),
     AppDestination(
-      label: 'Resources',
-      icon: Icons.menu_book_outlined,
-      selectedIcon: Icons.menu_book,
+      label: 'Explore',
+      icon: Icons.explore_outlined,
+      selectedIcon: Icons.explore,
       routeName: resources,
     ),
     AppDestination(

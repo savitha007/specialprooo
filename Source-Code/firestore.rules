@@ -1,0 +1,336 @@
+rules_version = '2';
+
+// ===============================================================
+// Assumed Data Model — SpecialPro
+// ===============================================================
+//
+// Collection: users/{uid}
+//   - name: string (required, 1..100 chars)
+//   - email: string (required, valid email format, <= 254 chars)
+//   - role: string (required, 'Parent' | 'Caregiver' | 'Educator' | 'Therapist' | 'Admin')
+//           Note: Users cannot self-assign or escalate to 'Admin'.
+//   - createdAt: timestamp (optional, immutable on update)
+//   - updatedAt: timestamp (optional)
+//
+// Subcollection: users/{uid}/private/{docId} (e.g., child_profile)
+//   - Strictly owner-only read/write.
+//   - Child profile fields (all optional/bounded for flexibility):
+//     name, ageYears, supportFocus, communicationNote,
+//     emergencyContact, primaryCaregiver, updatedAt, createdAt
+//
+// Subcollection: users/{uid}/favourites/{itemId}
+//   - name: string (required, 1..200 chars)
+//   - category: string (required, 1..100 chars)
+//   - location: string (required, 0..300 chars)
+//   - savedAt: timestamp (optional)
+//
+// Subcollection: users/{uid}/notifications/{notifId}
+//   - title: string (required, 1..200 chars)
+//   - message: string (required, 1..1000 chars)
+//   - isRead: bool (required)
+//   - type: string (optional, <= 50 chars)
+//   - createdAt: timestamp (optional, immutable)
+//
+// Catalog Collections:
+//   - therapy_centres/{id}
+//   - special_schools/{id}
+//   - support_groups/{id}
+//   - support_services/{id}
+//   - parent_guides/{id}
+//   Signed-in users can read; only admins can create/update/delete.
+//
+// Collection: appointments/{id}
+//   - userId: string (required, immutable, == creator uid)
+//   - status: string (required, e.g. 'Pending' | 'Confirmed' | 'Scheduled' | 'Completed' | 'Cancelled')
+//   - title / specialist / dateLabel / timeLabel / location / type / notes: strings (bounded)
+//   - createdAt / updatedAt: timestamp (optional)
+//
+// Collection: feedback/{id}
+//   - userId: string (required, == creator uid)
+//   - message / category / subject: strings (bounded)
+//   - rating: number (optional, 1..5)
+//   - createdAt: timestamp (optional)
+//
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        request.auth.token.admin == true ||
+        (
+          exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+          get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'Admin'
+        )
+      );
+    }
+
+    function isValidEmail(email) {
+      return email is string &&
+        email.size() <= 254 &&
+        email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
+    }
+
+    function isValidString(data, field, minLen, maxLen) {
+      return field in data &&
+        data[field] is string &&
+        data[field].size() >= minLen &&
+        data[field].size() <= maxLen;
+    }
+
+    function isValidOptionalString(data, field, minLen, maxLen) {
+      return !(field in data) ||
+        (data[field] is string &&
+         data[field].size() >= minLen &&
+         data[field].size() <= maxLen);
+    }
+
+    function isValidOptionalTimestamp(data, field) {
+      return !(field in data) || data[field] is timestamp;
+    }
+
+    function hasOnlyAllowedFields(data, allowedKeys) {
+      return data.keys().hasOnly(allowedKeys);
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    // ===============================================================
+    // Domain Validators
+    // ===============================================================
+
+    function isValidUserRole(role) {
+      return role in ['Parent', 'Caregiver', 'Educator', 'Therapist', 'Admin'];
+    }
+
+    function isValidUserProfile(data) {
+      return hasOnlyAllowedFields(data, ['name', 'email', 'role', 'createdAt', 'updatedAt']) &&
+        isValidString(data, 'name', 1, 100) &&
+        isValidEmail(data.email) &&
+        'role' in data && isValidUserRole(data.role) &&
+        isValidOptionalTimestamp(data, 'createdAt') &&
+        isValidOptionalTimestamp(data, 'updatedAt');
+    }
+
+    function isValidPrivateDoc(data) {
+      return data.keys().size() <= 30 &&
+        isValidOptionalString(data, 'name', 0, 120) &&
+        isValidOptionalString(data, 'supportFocus', 0, 300) &&
+        isValidOptionalString(data, 'communicationNote', 0, 1000) &&
+        isValidOptionalString(data, 'emergencyContact', 0, 100) &&
+        isValidOptionalString(data, 'primaryCaregiver', 0, 120) &&
+        (!('ageYears' in data) || (data.ageYears is int && data.ageYears >= 0 && data.ageYears <= 120)) &&
+        isValidOptionalTimestamp(data, 'createdAt') &&
+        isValidOptionalTimestamp(data, 'updatedAt');
+    }
+
+    function isValidFavourite(data) {
+      return hasOnlyAllowedFields(data, ['name', 'category', 'location', 'savedAt']) &&
+        isValidString(data, 'name', 1, 200) &&
+        isValidString(data, 'category', 1, 100) &&
+        isValidString(data, 'location', 0, 300) &&
+        isValidOptionalTimestamp(data, 'savedAt');
+    }
+
+    function isValidNotification(data) {
+      return hasOnlyAllowedFields(data, ['title', 'message', 'isRead', 'type', 'createdAt', 'updatedAt']) &&
+        isValidString(data, 'title', 1, 200) &&
+        isValidString(data, 'message', 1, 1000) &&
+        'isRead' in data && data.isRead is bool &&
+        isValidOptionalString(data, 'type', 0, 50) &&
+        isValidOptionalTimestamp(data, 'createdAt') &&
+        isValidOptionalTimestamp(data, 'updatedAt');
+    }
+
+    function isValidCatalogDocument(data) {
+      return data.keys().size() <= 40 &&
+        isValidOptionalString(data, 'name', 0, 200) &&
+        isValidOptionalString(data, 'title', 0, 200) &&
+        isValidOptionalString(data, 'description', 0, 3000) &&
+        isValidOptionalString(data, 'summary', 0, 1000) &&
+        isValidOptionalString(data, 'location', 0, 300) &&
+        isValidOptionalString(data, 'category', 0, 100) &&
+        isValidOptionalTimestamp(data, 'createdAt') &&
+        isValidOptionalTimestamp(data, 'updatedAt');
+    }
+
+    function isValidAppointmentStatus(status) {
+      return status in ['Pending', 'Confirmed', 'Scheduled', 'Upcoming', 'Completed', 'Cancelled'];
+    }
+
+    function isValidAppointment(data) {
+      return isValidString(data, 'userId', 1, 128) &&
+        'status' in data && isValidAppointmentStatus(data.status) &&
+        isValidOptionalString(data, 'title', 0, 200) &&
+        isValidOptionalString(data, 'specialist', 0, 150) &&
+        isValidOptionalString(data, 'dateLabel', 0, 100) &&
+        isValidOptionalString(data, 'timeLabel', 0, 100) &&
+        isValidOptionalString(data, 'location', 0, 300) &&
+        isValidOptionalString(data, 'type', 0, 100) &&
+        isValidOptionalString(data, 'notes', 0, 1000) &&
+        isValidOptionalTimestamp(data, 'createdAt') &&
+        isValidOptionalTimestamp(data, 'updatedAt') &&
+        data.keys().size() <= 20;
+    }
+
+    function isValidFeedback(data) {
+      return isValidString(data, 'userId', 1, 128) &&
+        isValidOptionalString(data, 'message', 1, 2000) &&
+        isValidOptionalString(data, 'subject', 0, 200) &&
+        isValidOptionalString(data, 'category', 0, 100) &&
+        (!('rating' in data) || (data.rating is number && data.rating >= 1 && data.rating <= 5)) &&
+        isValidOptionalTimestamp(data, 'createdAt') &&
+        data.keys().size() <= 10;
+    }
+
+    // ===============================================================
+    // User Profiles & Subcollections
+    // ===============================================================
+
+    match /users/{uid} {
+      allow read: if isOwner(uid) || isAdmin();
+
+      // Owners can create their own profile, but cannot self-assign 'Admin'
+      allow create: if isValidUserProfile(request.resource.data) && (
+        (isOwner(uid) && request.resource.data.role != 'Admin') ||
+        isAdmin()
+      );
+
+      // Owners can update their own profile, but cannot change role to 'Admin'
+      // or modify createdAt; admins can update any profile.
+      allow update: if isValidUserProfile(request.resource.data) && (
+        (
+          isOwner(uid) &&
+          request.resource.data.role == resource.data.role &&
+          request.resource.data.role != 'Admin' &&
+          areImmutableFieldsUnchanged(['createdAt'])
+        ) ||
+        isAdmin()
+      );
+
+      allow delete: if isAdmin();
+
+      // Strictly owner-only private documents (e.g., child_profile)
+      match /private/{docId} {
+        allow read, delete: if isOwner(uid);
+        allow create, update: if isOwner(uid) && isValidPrivateDoc(request.resource.data);
+      }
+
+      // Strictly owner-only favourites
+      match /favourites/{itemId} {
+        allow read, delete: if isOwner(uid);
+        allow create, update: if isOwner(uid) && isValidFavourite(request.resource.data);
+      }
+
+      // Notifications: owner can read, update(isRead), delete; admins can create
+      match /notifications/{notifId} {
+        allow read: if isOwner(uid) || isAdmin();
+        allow create: if isAdmin() && isValidNotification(request.resource.data);
+        allow update: if isOwner(uid) &&
+          isValidNotification(request.resource.data) &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['isRead', 'updatedAt']) &&
+          request.resource.data.isRead is bool;
+        allow delete: if isOwner(uid) || isAdmin();
+      }
+    }
+
+    // ===============================================================
+    // Public-to-Authenticated Catalog Collections (Admin-Managed)
+    // ===============================================================
+
+    match /therapy_centres/{id} {
+      allow read: if isSignedIn();
+      allow create, update: if isAdmin() && isValidCatalogDocument(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    match /special_schools/{id} {
+      allow read: if isSignedIn();
+      allow create, update: if isAdmin() && isValidCatalogDocument(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    match /support_groups/{id} {
+      allow read: if isSignedIn();
+      allow create, update: if isAdmin() && isValidCatalogDocument(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    match /support_services/{id} {
+      allow read: if isSignedIn();
+      allow create, update: if isAdmin() && isValidCatalogDocument(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    match /parent_guides/{id} {
+      allow read: if isSignedIn();
+      allow create, update: if isAdmin() && isValidCatalogDocument(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    // ===============================================================
+    // Appointments
+    // ===============================================================
+
+    match /appointments/{id} {
+      allow read: if isSignedIn() && (
+        resource.data.userId == request.auth.uid || isAdmin()
+      );
+
+      allow create: if isSignedIn() &&
+        request.resource.data.userId == request.auth.uid &&
+        isValidAppointment(request.resource.data) &&
+        request.resource.data.status != 'Cancelled';
+
+      // Owners can update status ONLY to 'Cancelled'; admins can update any status.
+      allow update: if isValidAppointment(request.resource.data) &&
+        areImmutableFieldsUnchanged(['userId', 'createdAt']) && (
+          (
+            isSignedIn() &&
+            resource.data.userId == request.auth.uid &&
+            request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt']) &&
+            request.resource.data.status == 'Cancelled'
+          ) ||
+          isAdmin()
+        );
+
+      allow delete: if isAdmin();
+    }
+
+    // ===============================================================
+    // Feedback
+    // ===============================================================
+
+    match /feedback/{id} {
+      allow create: if isSignedIn() &&
+        request.resource.data.userId == request.auth.uid &&
+        isValidFeedback(request.resource.data);
+
+      allow read, delete: if isAdmin();
+      allow update: if false;
+    }
+
+    // ===============================================================
+    // Default Deny
+    // ===============================================================
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

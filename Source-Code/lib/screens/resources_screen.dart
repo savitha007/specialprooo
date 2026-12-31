@@ -65,9 +65,7 @@ class _ResourcesScreenState extends State<ResourcesScreen> {
                             contentPadding: const EdgeInsets.all(16),
                             title: Text(
                               item.title,
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .titleMedium
+                              style: Theme.of(context).textTheme.titleMedium
                                   ?.copyWith(fontWeight: FontWeight.w700),
                             ),
                             subtitle: Padding(
@@ -78,8 +76,9 @@ class _ResourcesScreenState extends State<ResourcesScreen> {
                                   Text(
                                     item.category,
                                     style: TextStyle(
-                                      color:
-                                          Theme.of(context).colorScheme.primary,
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .primary,
                                       fontWeight: FontWeight.w600,
                                     ),
                                   ),

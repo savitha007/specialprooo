@@ -101,7 +101,9 @@ class _AppointmentCard extends StatelessWidget {
             const SizedBox(height: 8),
             Text(
               title,
-              style: textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+              style: textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.w700,
+              ),
             ),
             const SizedBox(height: 4),
             Text(specialist, style: textTheme.bodyMedium),
@@ -118,7 +120,9 @@ class _AppointmentCard extends StatelessWidget {
               children: [
                 const Icon(Icons.location_on_outlined, size: 16),
                 const SizedBox(width: 6),
-                Expanded(child: Text(location, overflow: TextOverflow.ellipsis)),
+                Expanded(
+                  child: Text(location, overflow: TextOverflow.ellipsis),
+                ),
               ],
             ),
           ],
