@@ -4,6 +4,28 @@ All notable commit-by-commit progressions for this project are documented in thi
 
 ---
 
+## [b0c21c0] - 2026-12-31 15:32:27 IST
+
+- **Progression**: `0c8dc92` --> `b0c21c0`
+- **Old Commit Hash**: `0c8dc92`
+- **New Commit Hash**: `b0c21c0`
+- **Timestamp (IST)**: `2026-12-31 15:32:27 IST`
+- **Commit Message**: `Fix Firebase offline fallback, AuthService lazy init, and Therapy Centres detail/booking flow`
+
+### Progression Summary
+Replaced the therapy centre details sheet with the shared listing detail screen.
+Added a Book action that opens appointment booking from a therapy centre.
+Made Firebase service initialization lazy so injected services work without eagerly accessing Firebase.
+Added a local profile fallback when Firebase Auth initialization is unavailable.
+
+### Keylogger Report
+The latest Windows keylogger log contains captured typed input, including credential-like content.
+It also records requests related to the app changes and repository push.
+All Windows keylogger logs are excluded from this commit and remain local.
+No captured keystroke data is being uploaded to GitHub.
+
+---
+
 ## [a2b4a70] - 2026-12-10 23:51:22 IST
 
 - **Progression**: `a46535e` --> `57bde24` --> `a2b4a70`
