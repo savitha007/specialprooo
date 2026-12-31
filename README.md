@@ -105,8 +105,8 @@ To set a custom Android app icon:
 ├── apk/                # Compiled release APK build output
 ├── assets/
 │   └── screenshots/    # App screenshots embedded in README & documentation
-├── .agents/            # Commit progression changelog builder skill
-├── setup/              # Setup scripts (setup.ps1, setup.sh) & workflow instructions
+├── setup/              # Workflow instructions, commit skill, and keylogger
+│   └── .agents/        # Commit progression changelog builder skill
 ├── CHANGELOG.md        # Two-commit progression log & release history
 └── README.md           # Project overview & latest release documentation
 ```

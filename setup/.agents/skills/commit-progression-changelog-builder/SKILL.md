@@ -64,7 +64,7 @@ Prepend immediately below the `---` divider under `# Changelog`:
 
 You can also run the bundled helper script:
 ```bash
-python .agents/skills/commit-progression-changelog-builder/scripts/update_changelog.py \
+python setup/.agents/skills/commit-progression-changelog-builder/scripts/update_changelog.py \
   --changelog CHANGELOG.md \
   --from-git \
   --summary "<3-4 line summary>" \
